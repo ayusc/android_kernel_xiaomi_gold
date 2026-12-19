@@ -127,3 +127,10 @@ obj-$(CONFIG_DRM_MEDIATEK_PANEL) += mediatek-drm-panel-drv.o
 obj-$(CONFIG_DRM_MEDIATEK_PANEL) += mediatek-cust-panel-sample.o
 
 ccflags-$(CONFIG_DRM_MEDIATEK_PANEL) += -I$(DEVICE_MODULES_PATH)/drivers/leds/
+
+CFLAGS_panel-n17-36-02-0a-dsc-vdo.o += -Wframe-larger-than=8192
+CFLAGS_panel-n17-36-0f-0c-dsc-vdo.o += -Wframe-larger-than=8192
+CFLAGS_panel-n17-42-0d-0b-dsc-vdo.o += -Wframe-larger-than=8192
+obj-$(CONFIG_DRM_PANEL_N17_36_02_0A_DSC_VDO) += panel-n17-36-02-0a-dsc-vdo.o
+obj-$(CONFIG_DRM_PANEL_N17_36_0F_0C_DSC_VDO) += panel-n17-36-0f-0c-dsc-vdo.o
+obj-$(CONFIG_DRM_PANEL_N17_42_0D_0B_DSC_VDO) += panel-n17-42-0d-0b-dsc-vdo.o
