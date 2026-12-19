@@ -8,7 +8,7 @@ additions of `EXPORT_SYMBOL_GPL()` require an in-tree modular driver that uses t
 the new driver or changes to an existing driver in the same patchset as the export.
    - When sending patches upstream, the commit message must contain a clear case for why the patch
 is needed and beneficial to the community. Enabling out-of-tree drivers or functionality is not
-a persuasive case.
+not a persuasive case.
 
 2. LESS GOOD: Develop your patches out-of-tree (from an upstream Linux point-of-view). Unless these are
    fixing an Android-specific bug, these are very unlikely to be accepted unless they have been
@@ -17,7 +17,7 @@ a persuasive case.
 
 # Common Kernel patch requirements
 
-- All patches must conform to the Linux kernel coding standards and pass `scripts/checkpatch.pl`
+- All patches must conform to the Linux kernel coding standards and pass `script/checkpatch.pl`
 - Patches shall not break gki_defconfig or allmodconfig builds for arm, arm64, x86, x86_64 architectures
 (see  https://source.android.com/setup/build/building-kernels)
 - If the patch is not merged from an upstream branch, the subject must be tagged with the type of patch:
@@ -128,12 +128,6 @@ a maintainer tree)
         Signed-off-by: Joe Smith <joe.smith@foo.org>
 ```
 
-- If a patch has been submitted to the community, but rejected, do NOT use the
-  `FROMLIST:` tag to try to hide this fact.  Use the `ANDROID:` tag as
-  described below as this must be considered as an Android-specific submission,
-  not an upstream submission as the community will not accept these changes
-  as-is.
-
 ## Requirements for Android-specific patches: `ANDROID:`
 
 - If the patch is fixing a bug to Android-specific code
@@ -153,4 +147,3 @@ a maintainer tree)
 - If the patch is a new feature
     - tag the patch subject with `ANDROID:`
     - add a `Bug:` tag with the Android bug (required for android-specific features)
-
