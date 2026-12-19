@@ -1982,6 +1982,10 @@ CONFIG_XM_CHG_DFS=m
 # Type-C: MediaTek's TCPC stack with the MT6360's port controller, as stock gold
 # has (tcpc_class, tcpc_mt6360, rt_pd_manager), not the Redmi Pad SE's Southchip one
 # CONFIG_SOUTHCHIP_TCPC_CLASS is not set
+# CONFIG_SC_CHARGER is not set
+# CONFIG_SOUTHCHIP_ADAPTER_CLASS is not set
+# CONFIG_SOUTHCHIP_CHARGER_CLASS is not set
+# CONFIG_SOUTHCHIP_CHARGER_MANAGER is not set
 # CONFIG_TCPC_SY6976 is not set
 # CONFIG_TCPC_SC660X is not set
 # CONFIG_TCPC_RT1711H is not set
