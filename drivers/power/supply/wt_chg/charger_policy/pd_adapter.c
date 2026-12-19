@@ -41,7 +41,7 @@
 #include <linux/reboot.h>
 
 /* PD */
-#include "../../../typec/sc_tcpc/inc/tcpm.h"
+#include "../../../../misc/mediatek/typec/sc_tcpc/inc/tcpm.h"
 #include "../charger_class/adapter_class.h"
 
 struct pd_adapter_info {

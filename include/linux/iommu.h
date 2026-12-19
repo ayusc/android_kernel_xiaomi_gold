@@ -194,6 +194,7 @@ struct iommu_iort_rmr_data {
 enum iommu_dev_features {
 	IOMMU_DEV_FEAT_SVA,
 	IOMMU_DEV_FEAT_IOPF,
+	IOMMU_DEV_FEAT_BYPASS_S1,
 };
 
 #define IOMMU_NO_PASID	(0U) /* Reserved for DMA w/o PASID */
