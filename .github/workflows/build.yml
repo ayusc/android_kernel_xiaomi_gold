@@ -61,6 +61,23 @@ jobs:
           make -j"$(nproc)" "${MAKE_ARGS[@]}" Image.gz mediatek/mt6833.dtb mediatek/gold.dtbo modules
           ccache -s
 
+      - name: Install modules to staging dir
+        run: |
+          set -euo pipefail
+          MAKE_ARGS=(
+            O=out
+            ARCH=arm64
+            LLVM=1
+            LLVM_IAS=1
+            CROSS_COMPILE=aarch64-linux-gnu-
+          )
+          rm -rf "$RUNNER_TEMP/mods"
+          make "${MAKE_ARGS[@]}" INSTALL_MOD_PATH="$RUNNER_TEMP/mods" INSTALL_MOD_STRIP=1 modules_install
+          mkdir -p "$RUNNER_TEMP/ak3_out"
+          short_sha="${GITHUB_SHA::7}"
+          tar -czf "$RUNNER_TEMP/ak3_out/Gilt-gold-$short_sha-modules.tar.gz" -C "$RUNNER_TEMP/mods" .
+          find "$RUNNER_TEMP/mods" -name '*.ko' | wc -l
+
       - name: Package Gilt AnyKernel3 zip
         run: |
           set -euo pipefail
@@ -79,4 +96,11 @@ jobs:
         with:
           name: Gilt-gold-AnyKernel3
           path: ${{ runner.temp }}/ak3_out/*.zip
+          retention-days: 14
+
+      - name: Upload Gilt kernel modules
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gilt-gold-modules
+          path: ${{ runner.temp }}/ak3_out/*-modules.tar.gz
           retention-days: 14
