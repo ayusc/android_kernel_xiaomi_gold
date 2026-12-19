@@ -482,6 +482,7 @@ config GENERIC_ADC_THERMAL
 menu "Qualcomm thermal drivers"
 depends on (ARCH_QCOM && OF) || COMPILE_TEST
 source "drivers/thermal/qcom/Kconfig"
+
 endmenu
 
 config UNIPHIER_THERMAL

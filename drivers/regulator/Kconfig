@@ -1664,3 +1664,5 @@ config REGULATOR_QCOM_LABIBB
 	  for LCD display panel.
 
 endif
+
+source "drivers/regulator/Kconfig.mtk"

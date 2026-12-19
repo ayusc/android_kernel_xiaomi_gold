@@ -199,3 +199,23 @@ obj-$(CONFIG_DRM_ACCEL)		+= accel/
 obj-$(CONFIG_CDX_BUS)		+= cdx/
 
 obj-$(CONFIG_S390)		+= s390/
+
+# MediaTek / Xiaomi / Huaqin device drivers
+obj-y += misc/mediatek/
+obj-y += misc/xiaomi/
+obj-y += misc/hqsysfs/
+obj-y += misc/hq_notifier/
+obj-y += misc/hq_kallsyms/
+obj-y += misc/perf_helper/
+obj-y += switch/
+obj-y += staging/binder_prio/
+obj-y += gpu/mediatek/
+obj-y += gpu/drm/mediatek/
+obj-y += clk/mediatek/
+obj-y += pinctrl/mediatek/
+obj-y += dma/mediatek/
+obj-y += soc/mediatek/
+obj-y += phy/mediatek/
+obj-y += thermal/mediatek/
+obj-y += input/fingerprint/
+obj-y += power/supply/wt_chg/

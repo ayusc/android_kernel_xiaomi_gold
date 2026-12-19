@@ -121,3 +121,5 @@ config LEDS_SGM3140
 	  Pump LED Driver.
 
 endif # LEDS_CLASS_FLASH
+
+source "drivers/leds/flash/Kconfig.mtk"

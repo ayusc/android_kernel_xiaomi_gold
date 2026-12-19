@@ -150,3 +150,5 @@ source "drivers/usb/typec/Kconfig"
 source "drivers/usb/roles/Kconfig"
 
 endif # USB_SUPPORT
+
+source "drivers/usb/Kconfig.mtk"

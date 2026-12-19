@@ -358,4 +358,6 @@ config QORIQ_CPUFREQ
 	  which are capable of changing the CPU's frequency dynamically.
 
 endif
+source "drivers/cpufreq/Kconfig.mtk"
+
 endmenu

@@ -76,6 +76,8 @@ config IOMMU_IO_PGTABLE_DART
 
 	  If unsure, say N here.
 
+source "drivers/iommu/Kconfig.mtk"
+
 endmenu
 
 config IOMMU_DEBUGFS

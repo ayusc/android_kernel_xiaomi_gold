@@ -12,3 +12,5 @@ virtio_snd-objs := \
 	virtio_pcm_msg.o \
 	virtio_pcm_ops.o
 
+
+include $(srctree)/sound/virtio/Makefile.mtk

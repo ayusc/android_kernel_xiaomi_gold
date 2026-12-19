@@ -17,3 +17,5 @@ source "drivers/tee/optee/Kconfig"
 source "drivers/tee/amdtee/Kconfig"
 
 endif
+
+source "drivers/tee/Kconfig.mtk"

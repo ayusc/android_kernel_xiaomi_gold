@@ -112,3 +112,5 @@ obj-y					+= blink/
 
 # Simple LED drivers
 obj-y					+= simple/
+
+include $(srctree)/drivers/leds/Makefile.mtk

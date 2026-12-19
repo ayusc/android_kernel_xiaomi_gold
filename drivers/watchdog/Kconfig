@@ -2258,3 +2258,5 @@ config KEEMBAY_WATCHDOG
 	  module will be called keembay_wdt.
 
 endif # WATCHDOG
+
+source "drivers/watchdog/Kconfig.mtk"

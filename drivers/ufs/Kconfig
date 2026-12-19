@@ -28,3 +28,5 @@ source "drivers/ufs/core/Kconfig"
 source "drivers/ufs/host/Kconfig"
 
 endif
+
+source "drivers/ufs/Kconfig.mtk"

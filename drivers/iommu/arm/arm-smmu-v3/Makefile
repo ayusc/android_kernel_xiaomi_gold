@@ -17,3 +17,5 @@ $(obj)/pkvm/kvm_nvhe.o: FORCE
 
 arm_smmu_v3_kvm-objs += pkvm/kvm_nvhe.o
 endif
+
+include $(srctree)/drivers/iommu/arm/arm-smmu-v3/Makefile.mtk

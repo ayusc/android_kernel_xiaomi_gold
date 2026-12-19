@@ -1986,3 +1986,5 @@ config RTC_DRV_POLARFIRE_SOC
 	  will be called "rtc-mpfs".
 
 endif # RTC_CLASS
+
+source "drivers/rtc/Kconfig.mtk"

@@ -38,3 +38,5 @@ obj-y += analogix/
 obj-y += cadence/
 obj-y += imx/
 obj-y += synopsys/
+
+include $(srctree)/drivers/gpu/drm/bridge/Makefile.mtk

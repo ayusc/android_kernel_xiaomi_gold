@@ -474,4 +474,6 @@ config BACKLIGHT_LED
 
 endif # BACKLIGHT_CLASS_DEVICE
 
+source "drivers/video/backlight/Kconfig.mtk"
+
 endmenu

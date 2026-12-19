@@ -11,3 +11,5 @@ optee-objs += ffa_abi.o
 
 # for tracing framework to find optee_trace.h
 CFLAGS_smc_abi.o := -I$(src)
+
+include $(srctree)/drivers/tee/optee/Makefile.mtk

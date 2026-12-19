@@ -810,3 +810,5 @@ config KEYBOARD_CYPRESS_SF
 	  module will be called cypress-sf.
 
 endif
+
+source "drivers/input/keyboard/Kconfig.mtk"

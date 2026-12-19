@@ -734,4 +734,6 @@ config GOLDFISH_TIMER
 	help
 	  Support for the timer/counter of goldfish-rtc
 
+source "drivers/clocksource/Kconfig.mtk"
+
 endmenu

@@ -40,6 +40,9 @@ __all:
 
 this-makefile := $(lastword $(MAKEFILE_LIST))
 export abs_srctree := $(realpath $(dir $(this-makefile)))
+export DEVICE_MODULES_PATH := $(abs_srctree)
+export DEVICE_MODULES_REL_DIR := .
+export DEVCIE_MODULES_INCLUDE := -I$(abs_srctree)/include
 export abs_objtree := $(CURDIR)
 
 ifneq ($(sub_make_done),1)
