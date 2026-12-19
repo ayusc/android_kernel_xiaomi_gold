@@ -1,0 +1,82 @@
+name: Build Gilt (Kbuild)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-gilt-kbuild
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Free disk & install build deps
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
+          sudo docker image prune -af > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison build-essential ccache cpio flex libelf-dev libssl-dev \
+            clang lld llvm python3 zip unzip curl git device-tree-compiler
+
+      - name: Checkout kernel tree
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ${{ runner.os }}-ccache-gold-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-gold-
+
+      - name: Build Image.gz, dtbs, and modules with ccache + Clang
+        run: |
+          set -euo pipefail
+          export CCACHE_DIR="$HOME/.ccache"
+          export CCACHE_MAXSIZE=4G
+          export CCACHE_COMPRESS=1
+          ccache -z
+          MAKE_ARGS=(
+            O=out
+            ARCH=arm64
+            LLVM=1
+            LLVM_IAS=1
+            CC="ccache clang"
+            HOSTCC="ccache clang"
+            CROSS_COMPILE=aarch64-linux-gnu-
+          )
+          make "${MAKE_ARGS[@]}" gold_defconfig
+          make -j"$(nproc)" "${MAKE_ARGS[@]}" Image.gz mediatek/mt6833.dtb mediatek/gold.dtbo modules
+          ccache -s
+
+      - name: Package Gilt AnyKernel3 zip
+        run: |
+          set -euo pipefail
+          AK="$RUNNER_TEMP/AnyKernel3"
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git "$AK"
+          rm -rf "$AK/.git" "$AK/.github" "$AK/README.md" "$AK/modules" "$AK/ramdisk"
+          cp out/arch/arm64/boot/Image.gz "$AK/Image.gz"
+          cp .github/workflows/anykernel.sh "$AK/anykernel.sh"
+          chmod 755 "$AK/anykernel.sh"
+          mkdir -p "$RUNNER_TEMP/ak3_out"
+          short_sha="${GITHUB_SHA::7}"
+          (cd "$AK" && zip -r9 "$RUNNER_TEMP/ak3_out/Gilt-gold-$short_sha.zip" . -x '*.git*')
+
+      - name: Upload Gilt AnyKernel3 zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gilt-gold-AnyKernel3
+          path: ${{ runner.temp }}/ak3_out/*.zip
+          retention-days: 14
