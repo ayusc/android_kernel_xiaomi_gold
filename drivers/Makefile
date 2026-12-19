@@ -208,3 +208,5 @@ obj-y += switch/
 obj-y += staging/binder_prio/
 obj-y += input/fingerprint/
 obj-y += power/supply/wt_chg/
+obj-y += mtk_ext/
+obj-y += huaqin/
