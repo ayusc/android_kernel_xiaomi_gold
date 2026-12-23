@@ -337,7 +337,7 @@ static int gps_fw_log_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	logdevobj->cls = class_create("gpsfwlog");
 #else
-	logdevobj->cls = class_create(THIS_MODULE, "gpsfwlog");
+	logdevobj->cls = class_create("gpsfwlog");
 #endif
 	if (IS_ERR(logdevobj->cls)) {
 		pr_info("Unable to create class, err = %d\n", (int)PTR_ERR(logdevobj->cls));

@@ -1604,7 +1604,7 @@ do { \
 #if KERNEL_VERSION(6, 4, 0) <= LINUX_VERSION_CODE
 #define KAL_CLASS_CREATE(__name)	class_create(__name)
 #else
-#define KAL_CLASS_CREATE(__name)	class_create(THIS_MODULE, __name)
+#define KAL_CLASS_CREATE(__name)	class_create(__name)
 #endif
 
 /*----------------------------------------------------------------------------*/

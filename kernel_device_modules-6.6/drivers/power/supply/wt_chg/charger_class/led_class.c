@@ -154,7 +154,7 @@ int subpmic_led_unregister(struct subpmic_led_dev *subpmic_led)
 
 static int __init subpmic_led_class_init(void)
 {
-	subpmic_led_class = class_create(THIS_MODULE, "subpmic_led_class");
+	subpmic_led_class = class_create("subpmic_led_class");
 	if (IS_ERR(subpmic_led_class)) {
 		return PTR_ERR(subpmic_led_class);
 	}

@@ -564,7 +564,7 @@ static int gps2scp_test_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	gps2scp_devobj_test->cls = class_create("gps2scp_test");
 #else
-	gps2scp_devobj_test->cls = class_create(THIS_MODULE, "gps2scp_test");
+	gps2scp_devobj_test->cls = class_create("gps2scp_test");
 #endif
 	if (IS_ERR(gps2scp_devobj_test->cls)) {
 		pr_info("Unable to create class, err = %d\n", (int)PTR_ERR(gps2scp_devobj_test->cls));
@@ -628,7 +628,7 @@ static int gps2scp_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	gps2scp_devobj->cls = class_create("gps2scp");
 #else
-	gps2scp_devobj->cls = class_create(THIS_MODULE, "gps2scp");
+	gps2scp_devobj->cls = class_create("gps2scp");
 #endif
 	if (IS_ERR(gps2scp_devobj->cls)) {
 		pr_info("Unable to create class, err = %d\n", (int)PTR_ERR(gps2scp_devobj->cls));

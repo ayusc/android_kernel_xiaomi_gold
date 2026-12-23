@@ -1028,7 +1028,7 @@ static int WIFI_init(void)
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0))
 	wmtwifi_class = class_create("wmtWifi");
 #else
-	wmtwifi_class = class_create(THIS_MODULE, "wmtWifi");
+	wmtwifi_class = class_create("wmtWifi");
 #endif
 	if (IS_ERR(wmtwifi_class))
 		goto error;

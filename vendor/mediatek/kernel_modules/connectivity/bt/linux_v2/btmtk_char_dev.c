@@ -659,7 +659,7 @@ int BT_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	BT_class = class_create(BT_DRIVER_NODE_NAME);
 #else
-	BT_class = class_create(THIS_MODULE, BT_DRIVER_NODE_NAME);
+	BT_class = class_create(BT_DRIVER_NODE_NAME);
 #endif
 	if (IS_ERR(BT_class))
 		goto create_node_error;

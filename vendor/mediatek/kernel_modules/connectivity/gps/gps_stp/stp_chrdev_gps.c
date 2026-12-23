@@ -1354,7 +1354,7 @@ static int GPS_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	stpgps_class = class_create("stpgps");
 #else
-	stpgps_class = class_create(THIS_MODULE, "stpgps");
+	stpgps_class = class_create("stpgps");
 #endif
 	if (IS_ERR(stpgps_class))
 		goto error;
@@ -1381,7 +1381,7 @@ static int GPS_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	stpgps2_class = class_create("stpgps2");
 #else
-	stpgps2_class = class_create(THIS_MODULE, "stpgps2");
+	stpgps2_class = class_create("stpgps2");
 #endif
 	if (IS_ERR(stpgps2_class))
 		goto error;
@@ -1409,7 +1409,7 @@ static int GPS_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	stpgps2_class = class_create("stpgps2");
 #else
-	stpgps2_class = class_create(THIS_MODULE, "stpgps2");
+	stpgps2_class = class_create("stpgps2");
 #endif
 	if (IS_ERR(stpgps2_class))
 		goto error;

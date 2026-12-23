@@ -990,7 +990,7 @@ static int __init connfem_mod_init(void)
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6,4,0))
 	connfem_cdev_ctx.class = class_create(CONNFEM_DRIVER_NAME);
 #else
-	connfem_cdev_ctx.class = class_create(THIS_MODULE, CONNFEM_DRIVER_NAME);
+	connfem_cdev_ctx.class = class_create(CONNFEM_DRIVER_NAME);
 #endif
 	if (IS_ERR(connfem_cdev_ctx.class)) {
 		pr_info("ConnFem create class failed");

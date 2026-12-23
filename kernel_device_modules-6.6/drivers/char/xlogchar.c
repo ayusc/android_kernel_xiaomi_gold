@@ -219,7 +219,7 @@ static int __init xlogchar_init(void)
 	xlogdriver->num = 1;
 	xlogdriver->name = ((void *)xlogdriver) + sizeof(struct xlogchar_dev);
 	xlogdriver->free_size = XLOGBUF_SIZE;
-	strlcpy(xlogdriver->name, "xlog", 4);
+	strscpy(xlogdriver->name, "xlog", 4);
 	/* Get major number from kernel and initialize */
 	ret = alloc_chrdev_region(&dev, xlogdriver->minor_start,
 				    xlogdriver->num, xlogdriver->name);

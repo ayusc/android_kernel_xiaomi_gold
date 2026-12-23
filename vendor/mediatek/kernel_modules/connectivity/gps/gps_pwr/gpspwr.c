@@ -195,7 +195,7 @@ static int gps_pwr_init(void)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	gps_pwr_devobj->cls = class_create("gps_pwr");
 #else
-	gps_pwr_devobj->cls = class_create(THIS_MODULE, "gps_pwr");
+	gps_pwr_devobj->cls = class_create("gps_pwr");
 #endif
 	if (IS_ERR(gps_pwr_devobj->cls)) {
 		pr_info("Unable to create class, err = %d\n", (int)PTR_ERR(gps_pwr_devobj->cls));

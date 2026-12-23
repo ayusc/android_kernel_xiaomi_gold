@@ -1459,7 +1459,7 @@ static signed int fm_cdev_setup(struct fm *fm)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	plat->cls = class_create(FM_NAME);
 #else
-	plat->cls = class_create(THIS_MODULE, FM_NAME);
+	plat->cls = class_create(FM_NAME);
 #endif
 
 	if (IS_ERR(plat->cls)) {

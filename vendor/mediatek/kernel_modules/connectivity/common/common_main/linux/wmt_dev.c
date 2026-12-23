@@ -1687,7 +1687,7 @@ static INT32 WMT_init(VOID)
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0))
 	wmt_class = class_create("stpwmt");
 #else
-	wmt_class = class_create(THIS_MODULE, "stpwmt");
+	wmt_class = class_create("stpwmt");
 #endif
 	if (IS_ERR(wmt_class))
 		goto error;

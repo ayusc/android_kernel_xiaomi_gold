@@ -524,7 +524,7 @@ static int btmtk_usb_fops_sco_init(struct btmtk_dev *bdev)
 	if (cdevErr)
 		goto error;
 
-	g_sco->pBTClass = class_create(THIS_MODULE, BT_CHR_DEV_SCO);
+	g_sco->pBTClass = class_create(BT_CHR_DEV_SCO);
 	if (IS_ERR(g_sco->pBTClass)) {
 		BTMTK_ERR("%s: class create fail, error code(%ld)", __func__, PTR_ERR(g_sco->pBTClass));
 		goto err1;

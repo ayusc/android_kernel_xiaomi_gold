@@ -202,7 +202,7 @@ int dvchg_unregister(struct dvchg_dev *dvchg)
 
 static int __init dvchg_class_init(void)
 {
-	dvchg_class = class_create(THIS_MODULE, "dvchg_class");
+	dvchg_class = class_create("dvchg_class");
 	if (IS_ERR(dvchg_class)) {
 		return PTR_ERR(dvchg_class);
 	}
