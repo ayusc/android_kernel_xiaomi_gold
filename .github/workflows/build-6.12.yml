@@ -1,0 +1,277 @@
+name: Build 6.12 Vendor Modules
+
+on:
+  push:
+    branches:
+      - a17-6.12
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: "Fail immediately without -k"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-6.12-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Free disk and install build dependencies
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
+          sudo docker image prune -af > /dev/null || true
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache clang curl elfutils flex git \
+            libdw-dev libelf-dev libssl-dev lld llvm python3 python3-pip \
+            cmake ninja-build pkg-config zlib1g-dev liblz4-tool
+          # Build pahole v1.29 for 6.12 BTF encoding
+          git clone --depth=1 --branch v1.29 https://git.kernel.org/pub/scm/devel/pahole/pahole.git /tmp/pahole
+          cmake -S /tmp/pahole -B /tmp/pahole/build -G Ninja -D__LIB=lib -DCMAKE_INSTALL_PREFIX=/usr/local
+          cmake --build /tmp/pahole/build -j"$(nproc)"
+          sudo cmake --install /tmp/pahole/build
+          sudo ldconfig
+          rm -rf /tmp/pahole
+          pahole --version
+          # Install mkdtboimg
+          curl -fsSL "https://android.googlesource.com/platform/system/libufdt/+/refs/heads/main/utils/src/mkdtboimg.py?format=TEXT" \
+            | base64 -d | sudo tee /usr/local/bin/mkdtboimg > /dev/null
+          sudo chmod +x /usr/local/bin/mkdtboimg
+
+      - name: Checkout vendor module sources
+        uses: actions/checkout@v4
+        with:
+          path: gold
+
+      - name: Checkout Gilt 6.12 kernel
+        uses: actions/checkout@v4
+        with:
+          repository: xiaomi-gold-iron/gilt_kernel_xiaomi_gold
+          ref: a17-6.12
+          submodules: recursive
+          path: kernel-6.12
+
+      - name: Prepare layout
+        run: |
+          ln -sfn "$GITHUB_WORKSPACE/gold/kernel_device_modules-6.6" "$GITHUB_WORKSPACE/kernel_device_modules-6.6"
+          ln -sfn "$GITHUB_WORKSPACE/gold/vendor" "$GITHUB_WORKSPACE/vendor"
+
+      - name: Restore ccache
+        id: cache_restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: ${{ runner.os }}-ccache-gold-6.12-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-gold-6.12-
+
+      - name: Build base 6.12 kernel
+        id: base_kernel
+        run: |
+          set -euo pipefail
+          export CCACHE_DIR="$HOME/.ccache"
+          export CCACHE_MAXSIZE=6G
+          export CCACHE_COMPRESS=1
+          ccache -z
+          R="$GITHUB_WORKSPACE"
+          K="$R/kernel-6.12"
+          DM="kernel_device_modules-6.6"
+          OUT="$R/out"
+          KO="$OUT/KERNEL_OBJ"
+          mkdir -p "$KO" "$OUT/logs"
+
+          FL=(
+            ARCH=arm64
+            CROSS_COMPILE=aarch64-linux-gnu-
+            CLANG_TRIPLE=aarch64-linux-gnu-
+            CC="ccache clang"
+            HOSTCC="ccache clang"
+            LD=ld.lld
+            LLVM=1
+            LLVM_IAS=1
+            LOCALVERSION=""
+            KBUILD_GENDWARFKSYMS_STABLE=1
+            KCFLAGS=-D__ANDROID_COMMON_KERNEL__
+            PAHOLE=/usr/local/bin/pahole
+            KCONFIG_EXT_PREFIX="../$DM/"
+            DEVICE_MODULES_REL_DIR="../$DM"
+            DEVICE_MODULES_PATH="$K/../$DM"
+            DEVCIE_MODULES_INCLUDE="-I$K/../$DM/include"
+            MTK_KERNEL_MODULES_PATH="$K/../vendor/mediatek/kernel_modules"
+            MTK_KERNEL_MODULES_OUT="$OUT/vendor/mediatek/kernel_modules"
+          )
+
+          cp "$K/arch/arm64/configs/gilt_defconfig" "$KO/.config"
+          make -j"$(nproc)" "${FL[@]}" -C "$K" O="$KO" olddefconfig > "$OUT/logs/config.log" 2>&1
+          for c in mgk_64_k66.config mt6833_overlay.config gold.config; do
+            (cd "$KO" && KCONFIG_EXT_PREFIX="../$DM/" ARCH=arm64 SRCARCH=arm64 \
+              "$K/scripts/kconfig/merge_config.sh" -m -O "$KO" "$KO/.config" "$R/$DM/kernel/configs/$c") >> "$OUT/logs/config.log" 2>&1
+            make -j"$(nproc)" "${FL[@]}" -C "$K" O="$KO" olddefconfig >> "$OUT/logs/config.log" 2>&1
+          done
+          make -j"$(nproc)" "${FL[@]}" -C "$K" O="$KO" prepare >> "$OUT/logs/config.log" 2>&1
+          echo "Kernel release: $(cat "$KO/include/config/kernel.release")"
+          make -j"$(nproc)" "${FL[@]}" -C "$K" O="$KO" Image.gz modules 2>&1 | tee "$OUT/logs/kernel.log"
+          ccache -s
+
+      - name: Build DTBs and 6.12 vendor modules
+        id: build_mods
+        run: |
+          set -u
+          export CCACHE_DIR="$HOME/.ccache"
+          export CCACHE_COMPRESS=1
+          R="$GITHUB_WORKSPACE"
+          K="$R/kernel-6.12"
+          DM="kernel_device_modules-6.6"
+          HQ="vendor/huaqin/kernel_modules/gold"
+          VM="vendor/mediatek/kernel_modules"
+          OUT="$R/out"
+          KO="$OUT/KERNEL_OBJ"
+          FAIL=0
+
+          KFLAG="-k"
+          if [ "${{ inputs.strict }}" = "true" ]; then
+            KFLAG=""
+          fi
+
+          FL=(
+            ARCH=arm64
+            CROSS_COMPILE=aarch64-linux-gnu-
+            CLANG_TRIPLE=aarch64-linux-gnu-
+            CC="ccache clang"
+            HOSTCC="ccache clang"
+            LD=ld.lld
+            LLVM=1
+            LLVM_IAS=1
+            LOCALVERSION=""
+            KBUILD_GENDWARFKSYMS_STABLE=1
+            PAHOLE=/usr/local/bin/pahole
+            KCONFIG_EXT_PREFIX="../$DM/"
+            DEVICE_MODULES_REL_DIR="../$DM"
+            DEVICE_MODULES_PATH="$K/../$DM"
+            DEVCIE_MODULES_INCLUDE="-I$K/../$DM/include"
+            MTK_KERNEL_MODULES_PATH="$K/../$VM"
+            MTK_KERNEL_MODULES_OUT="$OUT/$VM"
+          )
+
+          # DTBs
+          D="$R/$DM/arch/arm64/boot/dts/mediatek"
+          DI="$K/scripts/dtc/include-prefixes $R/$DM/include $R/$DM/arch/arm64/boot/dts $D"
+          mkdir -p "$OUT/dtb"
+          : > "$OUT/logs/dtb.log"
+          build_dt() {
+            clang -E -nostdinc $(printf -- '-I%s ' $DI) -undef -D__DTS__ -x assembler-with-cpp -o "$OUT/dtb/$1.tmp" "$D/$1" >> "$OUT/logs/dtb.log" 2>&1 && \
+            "$KO/scripts/dtc/dtc" -q -O dtb -o "$OUT/dtb/$2" -b 0 $(printf -- '-i%s ' "$D" $DI) -@ "$OUT/dtb/$1.tmp" >> "$OUT/logs/dtb.log" 2>&1 && \
+            mkdtboimg create "$OUT/dtb/$3" --page_size=2048 "$OUT/dtb/$2" >> "$OUT/logs/dtb.log" 2>&1
+          }
+          if build_dt mt6833.dts mt6833.dtb gold.dtb; then
+            echo "| gold.dtb | ok |" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "| gold.dtb | FAIL |" >> "$GITHUB_STEP_SUMMARY"
+            FAIL=1
+          fi
+          if build_dt gold.dts gold.dtbo dtbo.img; then
+            echo "| dtbo.img | ok |" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "| dtbo.img | FAIL |" >> "$GITHUB_STEP_SUMMARY"
+            FAIL=1
+          fi
+
+          # External module builder
+          ext() {
+            local m="$1"; shift
+            local log="$OUT/logs/$(echo "$m" | tr / _).log"
+            local rc=0
+            make -j"$(nproc)" $KFLAG "${FL[@]}" \
+              CONFIG_DEBUG_INFO_BTF_MODULES= \
+              CONFIG_MODULE_SCMVERSION= \
+              KCFLAGS="-D__ANDROID_COMMON_KERNEL__" \
+              "$@" -C "$R/$m" M="../$m" KERNEL_SRC="$K" OUT_DIR="$KO" O="$KO" > "$log" 2>&1 || rc=$?
+            # Sync Module.symvers into $OUT/$m so downstream modules always find it
+            mkdir -p "$OUT/$m"
+            for cand in "$R/$m/Module.symvers" "$KO/../$m/Module.symvers"; do
+              if [ -f "$cand" ]; then
+                cp -f "$cand" "$OUT/$m/Module.symvers"
+              fi
+            done
+            local kos
+            kos=$( (find "$R/$m" "$KO/../$m" -name '*.ko' 2>/dev/null || true) | sort -u | wc -l )
+            echo "| $m | rc=$rc ($kos .ko) |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$rc" -ne 0 ]; then
+              FAIL=1
+              echo "=== ERRORS in $m (rc=$rc) ==="
+              grep -E "error:|ERROR:" "$log" | head -n 40 || tail -n 30 "$log"
+            fi
+          }
+
+          {
+            echo "| Target | Status |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          ext "$DM"
+          ext "$HQ" KBUILD_EXTRA_SYMBOLS="$OUT/$DM/Module.symvers"
+
+          for m in \
+            connectivity/common \
+            connectivity/wlan/adaptor/build/connac1x \
+            connectivity/wlan/core/gen4m/build/connac1x/6833 \
+            connectivity/bt/mt66xx/wmt \
+            connectivity/gps/gps_stp \
+            connectivity/fmradio \
+            gpu \
+            fpsgo_cus \
+            met_drv_v3 \
+            met_drv_v3/met_api \
+            sched_cus; do
+            EXTRA=""
+            [ -f "$OUT/$DM/Module.symvers" ] && EXTRA="$OUT/$DM/Module.symvers"
+            [ -f "$OUT/$VM/connectivity/common/Module.symvers" ] && EXTRA="$EXTRA $OUT/$VM/connectivity/common/Module.symvers"
+            [ -f "$OUT/$VM/connectivity/wlan/adaptor/build/connac1x/Module.symvers" ] && EXTRA="$EXTRA $OUT/$VM/connectivity/wlan/adaptor/build/connac1x/Module.symvers"
+            [ -f "$OUT/$VM/met_drv_v3/Module.symvers" ] && EXTRA="$EXTRA $OUT/$VM/met_drv_v3/Module.symvers"
+            case "$m" in
+              connectivity/wlan/core/gen4m/*)
+                ext "$VM/$m" EXTRA_SYMBOLS="$EXTRA" DRIVER_BUILD_DATE="$(date +%Y%m%d%H%M%S)"
+                ;;
+              *)
+                ext "$VM/$m" EXTRA_SYMBOLS="$EXTRA"
+                ;;
+            esac
+          done
+
+          mkdir -p "$OUT/dist"
+          cp "$KO/arch/arm64/boot/Image.gz" "$OUT/dist/"
+          cp "$OUT/dtb/gold.dtb" "$OUT/dist/mt6833.dtb" 2>/dev/null || true
+          cp "$OUT/dtb/dtbo.img" "$OUT/dist/dtbo.img" 2>/dev/null || true
+          find "$R/gold" "$KO" -name '*.ko' -print0 | while IFS= read -r -d '' ko; do
+            llvm-strip --strip-debug -o "$OUT/dist/$(basename "$ko")" "$ko" || true
+          done
+          echo "Total staged .ko: $(ls "$OUT/dist"/*.ko 2>/dev/null | wc -l)"
+          exit $FAIL
+
+      - name: Save ccache
+        if: always() && steps.base_kernel.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: ${{ runner.os }}-ccache-gold-6.12-${{ github.sha }}
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-6.12-logs
+          path: out/logs/
+
+      - name: Upload 6.12 kernel and vendor modules
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-6.12-kernel-modules
+          path: out/dist/
